@@ -185,3 +185,25 @@ test('body text leaves out style and noscript content', async () => {
   assert.equal(data['body-text'], 'Welcome Visible text.');
   assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'warning');
 });
+
+function page(body) {
+  return `<!DOCTYPE html><html lang="en"><head><title>404</title></head><body>${body}</body></html>`;
+}
+
+test('text of adjacent block elements is not glued together', async () => {
+  const data = await knowledgeFromHtml(page(
+    '<h1>Welcome</h1><p>Visible text.</p><ul><li>One</li><li>Two</li></ul><div>Three<br>Four</div>'));
+  assert.equal(data['body-text'], 'Welcome Visible text. One Two Three Four');
+});
+
+test('inline elements do not split words', async () => {
+  const data = await knowledgeFromHtml(page('<p><b>W</b>elcome, page <em>not</em>&nbsp;found.</p>'));
+  assert.equal(data['body-text'], 'Welcome, page not found.');
+});
+
+test('a phrase split over a heading and a paragraph is found', async () => {
+  // Without a space between the elements "Page not found" read "Page not foundThe".
+  const data = await knowledgeFromHtml(page('<h1>Error</h1><p>We could not find the page.</p>'));
+  assert.equal(data['body-text'], 'Error We could not find the page.');
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'resolved');
+});
