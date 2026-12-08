@@ -147,7 +147,11 @@ test('an english start page is not taken for a page not found page', () => {
     'Sorry, you need to enable JavaScript to visit this website.',
     'Search the index on the left. Found a bug? Report it.',
     'Shopify Capital runs strong, even during your most epic product drops.',
-    'Everything you need moved to one place. Removed the clutter.'
+    'Everything you need moved to one place. Removed the clutter.',
+    'A place where answers and hope can be found.',
+    'Some endpoints are not available.',
+    'Analytics with a broken links checker.',
+    'The risk that the treatment does not work at all increases.'
   ];
   for (const text of startPages) {
     assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'warning', text);
@@ -160,7 +164,7 @@ test('english page not found wording from real sites passes', () => {
     'This page cannot be found. The file has been moved or deleted.',
     'Sorry, we couldn’t find that page.',
     'The page you requested does not exist.',
-    'You may have followed a broken link.'
+    'That page can’t be found.'
   ];
   for (const text of pages) {
     assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'resolved', text);
@@ -273,4 +277,83 @@ test('a feedback form in the content does not count as the message', async () =>
     '<p>Någonting gick fel, försök igen.</p></form></main>'));
   assert.equal(data['body-text'], 'Välkommen Nyheter från kommunen.');
   assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'warning');
+});
+
+test('a page in swedish with the not found text in english fails, and says why', () => {
+  // Many Swedish sites keep the English wording of their theme or framework.
+  // A visitor who reads Swedish gets the message in another language, and
+  // a screen reader reads it with Swedish pronunciation.
+  for (const text of ["Oops! That page can't be found.", 'This page could not be found.']) {
+    const data = knowledge('sv', text);
+    analyzer.addIssuesFromKnowledgeData(data);
+    const issue = data.issues['no-valid-not-found-text-in-body'];
+    assert.equal(issue.severity, 'warning', text);
+    assert.match(issue.subIssues[0].text, /English/, text);
+    assert.match(issue.subIssues[0].text, /Swedish/, text);
+    assert.equal(data.issues['no-unsupported-locale-use'].severity, 'resolved', text);
+  }
+});
+
+test('a page without not found text in any language gets no language note', () => {
+  const data = knowledge('sv', 'Välkommen till vår webbplats.');
+  analyzer.addIssuesFromKnowledgeData(data);
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].subIssues[0].text, undefined);
+});
+
+test('swedish not found wording from real sites passes', () => {
+  const pages = [
+    'Den här sidan verkar inte finnas.',
+    'Hej, den här sidan finns tyvärr inte',
+    'Sidan hittas inte (404)',
+    'Sidan hittades ej',
+    'Den här sidan kan inte visas',
+    'Det verkar som om inget hittades på denna plats.',
+    'Förlåt, det går inte att hitta sidan.',
+    'Ojdå, vi kunde inte hitta det du letar efter!',
+    'Ojdå, här var det tomt',
+    'Sidan har flyttats eller finns inte längre.'
+  ];
+  for (const text of pages) {
+    assert.equal(severity(analyzer, 'sv', text, 'no-valid-not-found-text-in-body'), 'resolved', text);
+  }
+});
+
+test('swedish text from ordinary pages is not taken for a not found message', () => {
+  // Wording from real start pages and inner pages that used to pass.
+  const pages = [
+    'Har du stött på något som är trasigt i stadens trafik- eller utemiljö?',
+    'Du kan också göra en spontanansökan om du inte hittar något ledigt jobb just nu.',
+    'Något viktigare finns inte! Varmt välkommen att bli medlem.',
+    'Tack för meddelande! Kunde inte skicka meddelande.',
+    'Anita flyttade två gånger under 2014.',
+    'I flera branscher saknas personal.',
+    'Kylskåp eller frys som inte fungerar.',
+    'Vi har flyttat en våning upp och finns på plan två.',
+    'Vi hittar inte ett enda fel och är supernöjda.'
+  ];
+  for (const text of pages) {
+    assert.equal(severity(analyzer, 'sv', text, 'no-valid-not-found-text-in-body'), 'warning', text);
+  }
+});
+
+test('an empty list on an ordinary english page is not a not found message', () => {
+  for (const text of ['Could not find any posts.', 'No results found.']) {
+    assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'warning', text);
+  }
+});
+
+test('help text in an faq is not taken for a not found message', () => {
+  assert.equal(severity(analyzer, 'sv', 'Skulle du inte hitta det du söker, kontakta oss.', 'no-valid-not-found-text-in-body'), 'warning');
+});
+
+test('the language note names one language and ignores words shared by several', () => {
+  // "oops" and "error 404" are in several phrase lists and say nothing
+  // about the language of the text.
+  const data = knowledge('sv', "Oops! That page can't be found.");
+  analyzer.addIssuesFromKnowledgeData(data);
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].subIssues[0].text,
+    "Not found text found in English, but the page's language is Swedish");
+  const shared = knowledge('sv', 'Error 404 - Oops');
+  analyzer.addIssuesFromKnowledgeData(shared);
+  assert.equal(shared.issues['no-valid-not-found-text-in-body'].subIssues[0].text, undefined);
 });
