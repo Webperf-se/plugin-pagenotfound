@@ -166,3 +166,22 @@ test('english page not found wording from real sites passes', () => {
     assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'resolved', text);
   }
 });
+
+async function knowledgeFromHtml(html) {
+  const textAnalyzer = new HarAnalyzer();
+  const url = 'https://example.com/missing';
+  textAnalyzer.groups.example = { 'page-not-found-url': url };
+  return textAnalyzer.createKnowledgeFromData(
+    { page: { url, content: html, status: 404 }, '404s': [] }, url, 'example');
+}
+
+test('body text leaves out style and noscript content', async () => {
+  // un.org had its CSS in the body, and "float: left" passed the text rule.
+  const data = await knowledgeFromHtml(`<!DOCTYPE html><html lang="en"><head><title>404 page</title></head><body>
+    <style>.icon { float: left; content: "Page not found"; }</style>
+    <noscript>Sorry, you need to enable JavaScript.</noscript>
+    <h1>Welcome</h1>
+    <p>Visible text.</p></body></html>`);
+  assert.equal(data['body-text'], 'Welcome Visible text.');
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'warning');
+});
