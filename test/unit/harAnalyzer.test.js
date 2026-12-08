@@ -117,3 +117,93 @@ test('wording only in the title still counts', () => {
   analyzer.addIssuesFromKnowledgeData(data);
   assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'resolved');
 });
+
+test('a phrase must start a word', () => {
+  // Seen on real start pages: "DevOps", "product drops" and "prebuilt themes"
+  // used to match "ops" and "rebuilt".
+  assert.equal(analyzer.hasNotFoundText('GitLab The One DevOps Platform', ['oops']), false);
+  assert.equal(analyzer.hasNotFoundText('Use prebuilt themes.', ['rebuilt']), false);
+  assert.equal(analyzer.hasNotFoundText('The site has been rebuilt.', ['rebuilt']), true);
+  assert.equal(analyzer.hasNotFoundText('Oops! That page is gone.', ['oops']), true);
+});
+
+test('a phrase may be followed by more letters', () => {
+  assert.equal(analyzer.hasNotFoundText('Länken är trasiga.', ['trasig']), true);
+  assert.equal(analyzer.hasNotFoundText('Sidan kunde inte hittas.', ['inte hitta']), true);
+});
+
+test('typographic apostrophes match the phrase list', () => {
+  assert.equal(severity(analyzer, 'en', 'Sorry, we can’t find that page.', 'no-valid-not-found-text-in-body'), 'resolved');
+});
+
+test('cannot written as one word still matches', () => {
+  assert.equal(severity(analyzer, 'en', 'We cannot find the page you asked for.', 'no-valid-not-found-text-in-body'), 'resolved');
+});
+
+test('an english start page is not taken for a page not found page', () => {
+  // Wording from real start pages that used to pass the text rule.
+  const startPages = [
+    'Sticking to a budget doesn’t mean missing out.',
+    'Sorry, you need to enable JavaScript to visit this website.',
+    'Search the index on the left. Found a bug? Report it.',
+    'Shopify Capital runs strong, even during your most epic product drops.',
+    'Everything you need moved to one place. Removed the clutter.'
+  ];
+  for (const text of startPages) {
+    assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'warning', text);
+  }
+});
+
+test('english page not found wording from real sites passes', () => {
+  const pages = [
+    'Page not found',
+    'This page cannot be found. The file has been moved or deleted.',
+    'Sorry, we couldn’t find that page.',
+    'The page you requested does not exist.',
+    'You may have followed a broken link.'
+  ];
+  for (const text of pages) {
+    assert.equal(severity(analyzer, 'en', text, 'no-valid-not-found-text-in-body'), 'resolved', text);
+  }
+});
+
+async function knowledgeFromHtml(html) {
+  const textAnalyzer = new HarAnalyzer();
+  const url = 'https://example.com/missing';
+  textAnalyzer.groups.example = { 'page-not-found-url': url };
+  return textAnalyzer.createKnowledgeFromData(
+    { page: { url, content: html, status: 404 }, '404s': [] }, url, 'example');
+}
+
+test('body text leaves out style and noscript content', async () => {
+  // un.org had its CSS in the body, and "float: left" passed the text rule.
+  const data = await knowledgeFromHtml(`<!DOCTYPE html><html lang="en"><head><title>404 page</title></head><body>
+    <style>.icon { float: left; content: "Page not found"; }</style>
+    <noscript>Sorry, you need to enable JavaScript.</noscript>
+    <h1>Welcome</h1>
+    <p>Visible text.</p></body></html>`);
+  assert.equal(data['body-text'], 'Welcome Visible text.');
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'warning');
+});
+
+function page(body) {
+  return `<!DOCTYPE html><html lang="en"><head><title>404</title></head><body>${body}</body></html>`;
+}
+
+test('text of adjacent block elements is not glued together', async () => {
+  const data = await knowledgeFromHtml(page(
+    '<h1>Welcome</h1><p>Visible text.</p><ul><li>One</li><li>Two</li></ul><div>Three<br>Four</div>'));
+  assert.equal(data['body-text'], 'Welcome Visible text. One Two Three Four');
+});
+
+test('inline elements do not split words', async () => {
+  const data = await knowledgeFromHtml(page('<p><b>W</b>elcome, page <em>not</em>&nbsp;found.</p>'));
+  assert.equal(data['body-text'], 'Welcome, page not found.');
+});
+
+test('a phrase split over a heading and a paragraph is found', async () => {
+  // Without a space between the elements "Page not found" read "Page not foundThe".
+  const data = await knowledgeFromHtml(page('<h1>Error</h1><p>We could not find the page.</p>'));
+  assert.equal(data['body-text'], 'Error We could not find the page.');
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'resolved');
+});
