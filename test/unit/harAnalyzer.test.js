@@ -207,3 +207,70 @@ test('a phrase split over a heading and a paragraph is found', async () => {
   assert.equal(data['body-text'], 'Error We could not find the page.');
   assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'resolved');
 });
+
+test('a header inside the main content is kept, the site header is not', async () => {
+  // WordPress writes <article><header><h1>…</h1></header>. Only a header
+  // outside article, aside, main, nav and section is the site banner.
+  const data = await knowledgeFromHtml(page(
+    '<header>Meny Sök</header>' +
+    '<article><header><h1>Sidan hittades inte</h1></header><p>Prova att söka.</p></article>' +
+    '<section><header>Tips</header><p>Gå till startsidan.</p></section>' +
+    '<footer>Kontakt</footer>'));
+  assert.equal(data['body-text'], 'Sidan hittades inte Prova att söka. Tips Gå till startsidan.');
+});
+
+test('a header inside main is kept', async () => {
+  const data = await knowledgeFromHtml(page(
+    '<header>Meny</header><main><header><h1>Page not found</h1></header><p>Try the search.</p><footer>Last updated</footer></main>'));
+  assert.equal(data['body-text'], 'Page not found Try the search. Last updated');
+});
+
+test('nav is left out also inside main', async () => {
+  const data = await knowledgeFromHtml(page(
+    '<main><nav>Home › Page not found</nav><p>Try the search.</p></main>'));
+  assert.equal(data['body-text'], 'Try the search.');
+});
+
+test('a form around the whole page keeps its text but not its controls', async () => {
+  // ASP.NET Web Forms puts the whole page in one form element.
+  const data = await knowledgeFromHtml(page(
+    '<form><main><h1>Sidan hittades inte</h1><p>Prova att söka.</p>' +
+    '<label>Sök <input value="sökord"></label><button>Sök</button>' +
+    '<select><option>Alla</option></select><textarea>Fritext</textarea></main></form>'));
+  assert.equal(data['body-text'], 'Sidan hittades inte Prova att söka. Sök');
+});
+
+test('text outside an empty main does not count as body text', async () => {
+  const data = await knowledgeFromHtml(page('<p>The page could not be found.</p><main></main>'));
+  assert.equal(data['body-text'], '');
+  assert.equal(data.issues['no-valid-text-found'].severity, 'error');
+});
+
+test('a page with scripts but no text is reported as probably rendered by JavaScript', async () => {
+  const data = await knowledgeFromHtml(page('<div id="root"></div><script src="/app.js"></script>'));
+  assert.equal(data.issues['no-valid-text-found'].severity, 'error');
+  assert.match(data.issues['no-valid-text-found'].subIssues[0].text, /JavaScript/);
+});
+
+test('a page without scripts and without text is not blamed on JavaScript', async () => {
+  const data = await knowledgeFromHtml(page('<div></div>'));
+  assert.equal(data.issues['no-valid-text-found'].subIssues[0].text, 'No valid body text found');
+});
+
+test('a form around the whole page without main keeps its text', async () => {
+  const data = await knowledgeFromHtml(page(
+    '<form><div><h1>Sidan hittades inte</h1><p>Prova att söka.</p></div></form>'));
+  assert.equal(data['body-text'], 'Sidan hittades inte Prova att söka.');
+});
+
+test('a feedback form in the content does not count as the message', async () => {
+  // Seen on real pages: "Jag hittar inte den information jag söker" in a
+  // feedback form and "Vilken adress har sidan med den trasiga länken?" in a
+  // form for reporting broken links.
+  const data = await knowledgeFromHtml(page(
+    '<main><h1>Välkommen</h1><p>Nyheter från kommunen.</p>' +
+    '<form><label>Jag hittar inte den information jag söker</label>' +
+    '<p>Någonting gick fel, försök igen.</p></form></main>'));
+  assert.equal(data['body-text'], 'Välkommen Nyheter från kommunen.');
+  assert.equal(data.issues['no-valid-not-found-text-in-body'].severity, 'warning');
+});
