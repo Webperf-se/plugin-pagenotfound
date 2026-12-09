@@ -357,3 +357,35 @@ test('the language note names one language and ignores words shared by several',
   analyzer.addIssuesFromKnowledgeData(shared);
   assert.equal(shared.issues['no-valid-not-found-text-in-body'].subIssues[0].text, undefined);
 });
+
+test('norwegian not found wording from real sites passes', () => {
+  const pages = [
+    'Beklager, vi kan ikke finne denne siden.',
+    'Det er visst ingenting her',
+    'Siden du leter etter finnes ikke lenger.',
+    'Vi finner ikke siden du leter etter.',
+    'Sida finst ikkje.',
+    'Siden har blitt flyttet eller slettet.'
+  ];
+  for (const text of pages) {
+    assert.equal(severity(analyzer, 'no', text, 'no-valid-not-found-text-in-body'), 'resolved', text);
+  }
+});
+
+test('norwegian text from ordinary pages is not taken for a not found message', () => {
+  // Wording from real Norwegian municipality pages that used to pass.
+  const pages = [
+    'Postlistene blir dessverre forsinket. Vi beklager forsinkelsen.',
+    'Fra mandag kan du ikke lenger betale med kontanter om bord på bussen.',
+    'Brevet kan havne på feil adresse eller lignende.',
+    'Noen adresser i sameier finner ikke sin tømmekalender.',
+    'Hvis du vil se dokumenter du ikke finner i journalen, kan du sende en henvendelse.',
+    'Kokevarselet er fjernet for husstander i området.',
+    'Pneumovax er ikke lenger tilgjengelig.',
+    'Digitale helsetenester er ikkje tilgjengelege for alle.',
+    'Sjekk adressen din i folkeregisteret.'
+  ];
+  for (const text of pages) {
+    assert.equal(severity(analyzer, 'no', text, 'no-valid-not-found-text-in-body'), 'warning', text);
+  }
+});
