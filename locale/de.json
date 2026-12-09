@@ -1,9 +1,6 @@
 {
     "valid-not-found-texts": [
         "nicht gefunden",
-        "fehler 404",
-        "404-fehler",
-        "error 404",
         "existiert nicht",
         "existiert leider nicht",
         "nicht existiert",
@@ -25,8 +22,6 @@
         "schiefgegangen",
         "schief gelaufen",
         "fehler aufgetreten",
-        "oops",
-        "hoppla",
         "tut uns leid",
         "entschuldigung"
     ]

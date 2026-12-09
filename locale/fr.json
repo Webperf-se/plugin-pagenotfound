@@ -2,7 +2,6 @@
     "valid-not-found-texts": [
         "non trouvée",
         "introuvable",
-        "erreur 404",
         "existe pas",
         "existe plus",
         "plus en ligne",
@@ -23,8 +22,6 @@
         "page que vous recherchez",
         "page que vous cherchez",
         "page que vous avez demandée",
-        "désolé",
-        "oups",
-        "ooops"
+        "désolé"
     ]
 }

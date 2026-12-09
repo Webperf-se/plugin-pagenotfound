@@ -50,7 +50,7 @@ test('swedish and english locales are loaded without duplicates', () => {
 });
 
 test('matching ignores case', () => {
-  assert.equal(severity(analyzer, 'sv', 'Hoppsan! Sidan du letar efter verkar ha försvunnit.', 'no-valid-not-found-text-in-body'), 'resolved');
+  assert.equal(severity(analyzer, 'sv', 'HOPPSAN! SIDAN KUNDE INTE HITTAS.', 'no-valid-not-found-text-in-body'), 'resolved');
   assert.equal(severity(analyzer, 'en', 'PAGE NOT FOUND. Check the URL.', 'no-valid-not-found-text-in-body'), 'resolved');
 });
 
@@ -387,5 +387,27 @@ test('norwegian text from ordinary pages is not taken for a not found message', 
   ];
   for (const text of pages) {
     assert.equal(severity(analyzer, 'no', text, 'no-valid-not-found-text-in-body'), 'warning', text);
+  }
+});
+
+test('a 404 label or an interjection alone is not a not found message', () => {
+  // "Error 404" names the status and "Oops" shows a feeling. Neither tells
+  // a visitor that the page does not exist, so neither is enough.
+  const pages = {
+    da: ['Fejl 404', '404-fejl', 'Hovsa!'],
+    de: ['Fehler 404', '404-Fehler', 'Error 404', 'Oops!', 'Hoppla!'],
+    en: ['Error 404', 'Oops!'],
+    es: ['Error 404'],
+    fi: ['Virhe 404', '404-virhe', 'Virhesivu', 'Hups!', 'Hupsista!'],
+    fr: ['Erreur 404', 'Oups !', 'Ooops !'],
+    is: ['Villa 404', '404 villa', 'Villusíða'],
+    it: ['Errore 404', 'Error 404', 'Oops!'],
+    no: ['404-feil', 'Feil 404'],
+    sv: ['Hoppsan!', 'Fel 404']
+  };
+  for (const [lang, texts] of Object.entries(pages)) {
+    for (const text of texts) {
+      assert.equal(severity(analyzer, lang, text, 'no-valid-not-found-text-in-body'), 'warning', `${lang}: ${text}`);
+    }
   }
 });

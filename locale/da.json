@@ -8,8 +8,6 @@
         "kunne ikke findes",
         "eksisterer ikke",
         "ikke længere findes",
-        "fejl 404",
-        "404-fejl",
         "slettet eller flyttet",
         "flyttet eller slettet",
         "blevet flyttet",
@@ -30,7 +28,6 @@
         "beklager",
         "desværre ikke",
         "hov, siden",
-        "hov, vi",
-        "hovsa"
+        "hov, vi"
     ]
 }
