@@ -1,10 +1,12 @@
 {
     "valid-not-found-texts": [
         "findes ikke",
-        "ikke fundet",
+        "findes desværre ikke",
         "blev ikke fundet",
         "kunne ikke finde",
+        "kunne desværre ikke finde",
         "kan ikke finde",
+        "kan desværre ikke finde",
         "kunne ikke findes",
         "eksisterer ikke",
         "ikke længere findes",
@@ -13,8 +15,7 @@
         "blevet flyttet",
         "blevet slettet",
         "er slettet",
-        "er flyttet",
-        "fjernet",
+        "er muligvis slettet",
         "ikke tilgængelig",
         "ikke længere tilgængelig",
         "kan ikke vises",
@@ -25,8 +26,6 @@
         "noget gik galt",
         "opstod en fejl",
         "vi beklager",
-        "beklager",
-        "desværre ikke",
         "hov, siden",
         "hov, vi"
     ]

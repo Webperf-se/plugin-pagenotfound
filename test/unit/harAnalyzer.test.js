@@ -390,6 +390,63 @@ test('norwegian text from ordinary pages is not taken for a not found message', 
   }
 });
 
+test('finnish, danish and icelandic not found wording from real sites passes', () => {
+  const pages = {
+    fi: [
+      'Valitettavasti etsimääsi sivua ei löytynyt.',
+      'Sisältöä ei löytynyt. Etsimäsi sisältö on joko poistunut tai siirtynyt.',
+      'Kohdetta ei löydy',
+      'Näyttää, ettei sivua löydy.',
+      'Pyydettyä resurssia ei löytynyt.',
+      'Päädyit virhesivulle. Onko osoite oikein?'
+    ],
+    da: [
+      'Siden findes ikke.',
+      'Siden du leder efter findes desværre ikke.',
+      'Vi kan desværre ikke finde den side.',
+      'Siden blev ikke fundet.',
+      'Siden er muligvis slettet eller flyttet.'
+    ],
+    is: [
+      'Síðan fannst því miður ekki.',
+      'Síðan gæti hafa verið fjarlægð eða færð.'
+    ]
+  };
+  for (const [lang, texts] of Object.entries(pages)) {
+    for (const text of texts) {
+      assert.equal(severity(analyzer, lang, text, 'no-valid-not-found-text-in-body'), 'resolved', `${lang}: ${text}`);
+    }
+  }
+});
+
+test('finnish, danish and icelandic text from ordinary pages is not taken for a not found message', () => {
+  // Wording from real municipality pages that used to pass.
+  const pages = {
+    fi: [
+      'Tapahtumia ei löytynyt!',
+      'Mikäli henkilölle ei löydy henkilökohtaista puhelinnumeroa, voit soittaa vaihteeseen.',
+      'Matkasubventio ei ole enää voimassa.',
+      'Syynä on yleensä se, että liite on poistettu.',
+      'Pyörätie on poissa käytöstä. Pahoittelemme haittaa.',
+      'Jokin meni pieleen tilauksen tallentamisessa.'
+    ],
+    da: [
+      'Larven er ikke fundet i kommunen.',
+      'Du er flyttet til en kommune med gode rammer.',
+      'Søgning i kortene virker desværre ikke i alle browsere. Vi arbejder på sagen og beklager ulejligheden.',
+      'Den sidste store fiskespærring er fjernet.'
+    ],
+    is: [
+      'Við biðjumst velvirðingar á þeim óþægindum sem þetta kann að valda.'
+    ]
+  };
+  for (const [lang, texts] of Object.entries(pages)) {
+    for (const text of texts) {
+      assert.equal(severity(analyzer, lang, text, 'no-valid-not-found-text-in-body'), 'warning', `${lang}: ${text}`);
+    }
+  }
+});
+
 test('a 404 label or an interjection alone is not a not found message', () => {
   // "Error 404" names the status and "Oops" shows a feeling. Neither tells
   // a visitor that the page does not exist, so neither is enough.
